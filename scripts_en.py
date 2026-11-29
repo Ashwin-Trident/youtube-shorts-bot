@@ -290,8 +290,8 @@ DEFAULT_QUOTES = [
         "fact2": "Fish have manners too. In a lab, neon tetras escaping through a narrow gap took turns instead of crushing together. In an emergency, they behave better than we do.",
         "topic": "animals",
         "footage": "orca|fish school|underwater",
-        "status": "pending",
-        "posted_at": None,
+        "status": "posted",
+        "posted_at": "2026-11-29T12:55:46",
     },
     {
         "id": 25,
