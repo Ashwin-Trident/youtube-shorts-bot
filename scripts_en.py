@@ -301,8 +301,8 @@ DEFAULT_QUOTES = [
         "fact2": "Today birds face a modern human object. Wind turbines, which kill thousands of birds a year in the UK. The fix is simple. In Norway, painting one blade black cut bird deaths by about 70 percent, because birds could finally see the spinning blades.",
         "topic": "animals",
         "footage": "vulture|wind turbine|bird nest",
-        "status": "pending",
-        "posted_at": None,
+        "status": "posted",
+        "posted_at": "2026-12-01T13:21:50",
     },
     {
         "id": 26,
