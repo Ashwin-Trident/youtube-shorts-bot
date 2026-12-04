@@ -312,8 +312,8 @@ DEFAULT_QUOTES = [
         "fact2": "Platypuses lay eggs and have no nipples, so their milk seeps out through the skin. Both interest medical researchers. Anglerfish for how they avoid rejecting another body, and platypus milk for a protein that may fight superbugs.",
         "topic": "animals",
         "footage": "deep sea fish|platypus|underwater",
-        "status": "pending",
-        "posted_at": None,
+        "status": "posted",
+        "posted_at": "2026-12-04T20:15:17",
     },
     {
         "id": 27,
