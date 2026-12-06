@@ -323,8 +323,8 @@ DEFAULT_QUOTES = [
         "fact2": "Then there's the Pompeii worm. It lives on deep-sea vents in water up to about 80 degrees, protected by a fleece of bacteria on its back.",
         "topic": "animals",
         "footage": "earthworm|deep sea vent|microscope",
-        "status": "pending",
-        "posted_at": None,
+        "status": "posted",
+        "posted_at": "2026-12-06T12:53:43",
     },
     {
         "id": 28,
