@@ -334,8 +334,8 @@ DEFAULT_QUOTES = [
         "fact2": "Glass sponges build their skeletons from glass-like silica and may live more than 10,000 years. Their glass fibres carry light like fibre optic cables, and they're tougher than the ones we make.",
         "topic": "animals",
         "footage": "starfish|sea sponge|coral reef",
-        "status": "pending",
-        "posted_at": None,
+        "status": "posted",
+        "posted_at": "2026-12-08T09:16:53",
     },
     {
         "id": 29,
