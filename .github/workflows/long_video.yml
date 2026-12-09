@@ -1,0 +1,49 @@
+name: Long video (cats & dogs, Malayalam)
+
+# Manual only: builds one ~9-minute 16:9 compilation from the cat & dog facts
+# and uploads it as a regular (long) video. Uses ~1,650 of the 10,000 daily
+# YouTube API units, so one of that day's Shorts may hit the quota and post
+# in the next slot instead.
+on:
+  workflow_dispatch:
+
+jobs:
+  long-video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg espeak-ng fonts-noto-core
+
+      - name: Cache pip packages
+        uses: actions/cache@v3
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests TTS pydub edge-tts google-api-python-client google-auth \
+            google-auth-oauthlib google-auth-httplib2 pillow "moviepy==1.0.3"
+
+      - name: Build and upload the long video
+        env:
+          CLIENT_ID:      ${{ secrets.CLIENT_ID }}
+          CLIENT_SECRET:  ${{ secrets.CLIENT_SECRET }}
+          REFRESH_TOKEN:  ${{ secrets.REFRESH_TOKEN }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+        run: python -u long_video.py
