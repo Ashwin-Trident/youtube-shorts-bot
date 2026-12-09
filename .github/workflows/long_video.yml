@@ -6,11 +6,6 @@ name: Long video (cats & dogs, Malayalam)
 # in the next slot instead.
 on:
   workflow_dispatch:
-  # Trial run from the working branch (main stays unchanged until the
-  # owner decides, from this video's views, whether to merge)
-  push:
-    branches: [claude/laughing-maxwell-giwoqc]
-    paths: [.github/workflows/long_video.yml]
 
 jobs:
   long-video:
