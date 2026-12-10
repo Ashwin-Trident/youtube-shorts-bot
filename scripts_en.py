@@ -345,8 +345,8 @@ DEFAULT_QUOTES = [
         "fact2": "So it's used to check vaccines and medical equipment for contamination. A litre can be worth around 15,000 dollars. Most crabs are returned to the sea after giving blood.",
         "topic": "animals",
         "footage": "horseshoe crab|beach|laboratory",
-        "status": "pending",
-        "posted_at": None,
+        "status": "posted",
+        "posted_at": "2026-12-10T19:11:10",
     },
     {
         "id": 30,
