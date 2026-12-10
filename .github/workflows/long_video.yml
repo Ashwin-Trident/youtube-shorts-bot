@@ -1,0 +1,70 @@
+name: Weekly long video (Malayalam)
+
+# One ~5–8 minute 16:9 compilation a week, topics rotating (cats & dogs, food,
+# animals, Kerala) — see long_video.py. Uses ~1,650 of the 10,000 daily YouTube
+# API units, so that day's last Short may hit the quota and post in the next
+# slot instead.
+on:
+  schedule:
+    - cron: '23 13 * * 0'     # Sundays 13:23 UTC (6:53 pm in Kerala)
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Topic (blank = next in the rotation)"
+        type: choice
+        options: ["", pets, food, animals, kerala]
+        default: ""
+
+# Shares the Shorts bot's queue: never runs at the same time as a Short, so
+# their commits back to the repo can't collide
+concurrency:
+  group: youtube-shorts-bot
+  cancel-in-progress: false
+
+jobs:
+  long-video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write          # long_video.py commits long_videos.json
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg espeak-ng fonts-noto-core
+
+      - name: Cache pip packages
+        uses: actions/cache@v3
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests TTS pydub edge-tts google-api-python-client google-auth \
+            google-auth-oauthlib google-auth-httplib2 pillow "moviepy==1.0.3"
+
+      - name: Build and upload the long video
+        env:
+          CLIENT_ID:      ${{ secrets.CLIENT_ID }}
+          CLIENT_SECRET:  ${{ secrets.CLIENT_SECRET }}
+          REFRESH_TOKEN:  ${{ secrets.REFRESH_TOKEN }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          TOPIC:          ${{ inputs.topic || '' }}
+        run: |
+          if [ -n "$TOPIC" ]; then python -u long_video.py --topic "$TOPIC"; else python -u long_video.py; fi

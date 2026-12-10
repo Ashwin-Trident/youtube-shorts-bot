@@ -658,7 +658,9 @@ def render_caption_image(words, highlight_idx, frame_id, size=(1080, 1920),
     max_w = W * 0.78
 
     font, lines = None, None
-    for fs in range(int(W * 0.09), int(W * 0.05) - 1, -4):   # ~96px → ~54px at 1080 wide
+    # Sized from the short side (~96px → ~54px on a 1080-wide Short; smaller on 16:9)
+    side = min(W, H)
+    for fs in range(int(side * 0.09), int(side * 0.05) - 1, -4):
         font  = ImageFont.truetype(font_path, fs)
         lines = _wrap_words(words, font, max_w)
         if len(lines) <= 2 and all(font.getlength(" ".join(l)) <= max_w for l in lines):
@@ -668,7 +670,8 @@ def render_caption_image(words, highlight_idx, frame_id, size=(1080, 1920),
     draw   = ImageDraw.Draw(img)
     stroke = max(4, font.size // 11)
     line_h = int(font.size * line_spacing)
-    y      = int(H * 0.52) - (line_h * len(lines)) // 2
+    # Middle of a vertical Short; lower third of a 16:9 video, clear of the subject
+    y      = int(H * (0.52 if H > W else 0.76)) - (line_h * len(lines)) // 2
     space  = font.getlength(" ")
 
     wi = 0
