@@ -1,20 +1,39 @@
-name: Long video (cats & dogs, Malayalam)
+name: Weekly long video (Malayalam)
 
-# Manual only: builds one ~9-minute 16:9 compilation from the cat & dog facts
-# and uploads it as a regular (long) video. Uses ~1,650 of the 10,000 daily
-# YouTube API units, so one of that day's Shorts may hit the quota and post
-# in the next slot instead.
+# One ~5–8 minute 16:9 compilation a week, topics rotating (cats & dogs, food,
+# animals, Kerala) — see long_video.py. Uses ~1,650 of the 10,000 daily YouTube
+# API units, so that day's last Short may hit the quota and post in the next
+# slot instead.
 on:
+  schedule:
+    - cron: '23 13 * * 0'     # Sundays 13:23 UTC (6:53 pm in Kerala)
   workflow_dispatch:
+    inputs:
+      topic:
+        description: "Topic (blank = next in the rotation)"
+        type: choice
+        options: ["", pets, food, animals, kerala]
+        default: ""
+
+# Shares the Shorts bot's queue: never runs at the same time as a Short, so
+# their commits back to the repo can't collide
+concurrency:
+  group: youtube-shorts-bot
+  cancel-in-progress: false
 
 jobs:
   long-video:
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    permissions:
+      contents: write          # long_video.py commits long_videos.json
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v4
@@ -46,4 +65,6 @@ jobs:
           CLIENT_SECRET:  ${{ secrets.CLIENT_SECRET }}
           REFRESH_TOKEN:  ${{ secrets.REFRESH_TOKEN }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
-        run: python -u long_video.py
+          TOPIC:          ${{ inputs.topic || '' }}
+        run: |
+          if [ -n "$TOPIC" ]; then python -u long_video.py --topic "$TOPIC"; else python -u long_video.py; fi

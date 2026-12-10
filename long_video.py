@@ -1,9 +1,12 @@
 """
 long_video.py
 ─────────────────────────────────────────────────────────────
-One long (≈9 min, 16:9) Malayalam video: "60 things you didn't know
-about cats and dogs", built from the cat & dog facts in facts_ml.py
-(posted or not — a compilation can reuse them).
+Weekly long (≈5–8 min, 16:9) Malayalam video: "N things you didn't know
+about <topic>", built from the facts in facts_ml.py (posted as Shorts or
+not — a compilation can reuse them). Topics rotate (cats & dogs, food,
+animals, Kerala): each week takes the one used longest ago that still has
+LONG_MIN facts no earlier long video used. long_videos.json records every
+long video and its fact ids, so no fact repeats across long videos.
 
 Long videos are what count toward the YouTube Partner Program's
 watch-hours route (Shorts views don't), and they rely on a thumbnail,
@@ -12,19 +15,21 @@ so this also uploads a custom one (if the channel is allowed to).
 Rendered fact by fact and joined with ffmpeg, so memory stays flat
 however long the video is.
 
-    python long_video.py            # build + upload
-    python long_video.py --no-upload
+    python long_video.py                  # next topic in the rotation
+    python long_video.py --topic food     # a specific topic
+    python long_video.py --no-upload      # build only
 ─────────────────────────────────────────────────────────────
 """
 
+import datetime
+import json
 import os
 import random
 import subprocess
 import sys
 
 import requests
-from moviepy.editor import (VideoFileClip, ImageClip, AudioFileClip, CompositeVideoClip,
-                            concatenate_videoclips)
+from moviepy.editor import VideoFileClip, ImageClip, AudioFileClip, CompositeVideoClip
 from PIL import Image, ImageDraw, ImageFont
 from pydub import AudioSegment
 
@@ -32,33 +37,106 @@ import youtube_bot as yb
 from facts_ml import DEFAULT_QUOTES as ML_FACTS
 from subscribers import ml_number
 
-W, H     = 1280, 720
-FPS      = 24
-LANG     = "ml_facts"
-N_EACH   = 30                      # cat facts, then dog facts
-OUT_DIR  = "/tmp/long_video"
-TITLE    = "പൂച്ചകളെയും നായ്ക്കളെയും കുറിച്ച് നിങ്ങൾ അറിയാത്ത 60 കാര്യങ്ങൾ 🐱🐶 | Malayalam"
-# "60 things you didn't know about cats and dogs. Watch till the end!"
-INTRO    = ["പൂച്ചകളെയും നായ്ക്കളെയും കുറിച്ച് നിങ്ങൾ അറിയാത്ത അറുപത് രസകരമായ കാര്യങ്ങൾ.",
-            "ആദ്യം പൂച്ചകൾ, പിന്നെ നായ്ക്കൾ. അവസാനം വരെ കാണൂ!"]
-# "Now, dogs!"
-DOGS_START = ["ഇനി നായ്ക്കളുടെ കാര്യങ്ങൾ!"]
+W, H      = 1280, 720
+FPS       = 24
+LANG      = "ml_facts"
+LONG_MAX  = 60                      # facts per long video (≈ 7.5 min)
+LONG_MIN  = 40                      # fewer unused than this → topic waits for new facts
+OUT_DIR   = "/tmp/long_video"
+HISTORY   = os.path.join(os.path.dirname(os.path.abspath(__file__)), "long_videos.json")
+CAT_KW    = ["cute cat", "kitten playing", "cat close up", "cat sleeping", "kittens"]
+DOG_KW    = ["cute puppy", "dog playing", "dog running", "golden retriever", "puppies"]
 # "How many of these did you know? Tell us in the comments.
 #  Subscribe for more videos like this. Thank you!"
-OUTRO    = ["ഇതിൽ എത്രയെണ്ണം നിങ്ങൾക്ക് അറിയാമായിരുന്നു? കമന്റിൽ പറയൂ.",
-            "ഇതുപോലുള്ള കൂടുതൽ വീഡിയോകൾക്കായി സബ്സ്ക്രൈബ് ചെയ്യൂ. നന്ദി!"]
-CAT_KW   = ["cute cat", "kitten playing", "cat close up", "cat sleeping", "kittens"]
-DOG_KW   = ["cute puppy", "dog playing", "dog running", "golden retriever", "puppies"]
+OUTRO     = ["ഇതിൽ എത്രയെണ്ണം നിങ്ങൾക്ക് അറിയാമായിരുന്നു? കമന്റിൽ പറയൂ.",
+             "ഇതുപോലുള്ള കൂടുതൽ വീഡിയോകൾക്കായി സബ്സ്ക്രൈബ് ചെയ്യൂ. നന്ദി!"]
+
+# Each topic: its groups (label, fact filter, footage), shown in order with a
+# chapter per half group. {n} = number of facts in digits, {n_ml} = in words.
+LONG_TOPICS = {
+    "pets": {
+        "title":  "പൂച്ചകളെയും നായ്ക്കളെയും കുറിച്ച് നിങ്ങൾ അറിയാത്ത {n} കാര്യങ്ങൾ 🐱🐶 | Malayalam",
+        # "{n} fun things you didn't know about cats and dogs. First cats, then dogs. Watch till the end!"
+        "intro":  ["പൂച്ചകളെയും നായ്ക്കളെയും കുറിച്ച് നിങ്ങൾ അറിയാത്ത {n_ml} രസകരമായ കാര്യങ്ങൾ.",
+                   "ആദ്യം പൂച്ചകൾ, പിന്നെ നായ്ക്കൾ. അവസാനം വരെ കാണൂ!"],
+        "thumb":  "പൂച്ചയും നായയും",                                # Cats and dogs
+        "groups": [("പൂച്ച", "പൂച്ചകൾ", lambda t: "പൂച്ച" in t and "നായ" not in t, CAT_KW, None),
+                   # "Now, dogs!"
+                   ("നായ", "നായ്ക്കൾ", lambda t: "നായ" in t and "പൂച്ച" not in t, DOG_KW,
+                    ["ഇനി നായ്ക്കളുടെ കാര്യങ്ങൾ!"])],
+        "category": "15",                                             # Pets & Animals
+        "hashtags": "#malayalam #cats #dogs #pets #catfacts #dogfacts #malayalamfacts",
+    },
+    "food": {
+        "title":  "നമ്മൾ കഴിക്കുന്ന ഭക്ഷണത്തെ കുറിച്ച് നിങ്ങൾ അറിയാത്ത {n} കാര്യങ്ങൾ 🍎 | Malayalam",
+        # "{n} fun things you didn't know about the food we eat. Watch till the end!"
+        "intro":  ["നമ്മൾ കഴിക്കുന്ന ഭക്ഷണത്തെ കുറിച്ച് നിങ്ങൾ അറിയാത്ത {n_ml} രസകരമായ കാര്യങ്ങൾ.",
+                   "അവസാനം വരെ കാണൂ!"],
+        "thumb":  "ഭക്ഷണം",                                          # Food
+        "groups": [("ഭക്ഷണം", "ഭക്ഷണം", lambda t: True,
+                    ["fresh fruits", "indian food", "spices", "cooking kitchen", "vegetables"], None)],
+        "category": "27",                                             # Education
+        "hashtags": "#malayalam #food #foodfacts #malayalamfacts #didyouknow",
+    },
+    "animals": {
+        "title":  "ജീവികളെ കുറിച്ച് നിങ്ങൾ അറിയാത്ത {n} അത്ഭുത കാര്യങ്ങൾ 🐘 | Malayalam",
+        # "{n} amazing things you didn't know about animals. Watch till the end!"
+        "intro":  ["ജീവികളെ കുറിച്ച് നിങ്ങൾ അറിയാത്ത {n_ml} അത്ഭുത കാര്യങ്ങൾ.",
+                   "അവസാനം വരെ കാണൂ!"],
+        "thumb":  "ജീവലോകം",                                          # The living world
+        "groups": [("ജീവികൾ", "ജീവികൾ", lambda t: True,
+                    ["cute animals", "baby animals", "wildlife", "underwater", "birds"], None)],
+        "category": "15",
+        "hashtags": "#malayalam #animals #animalfacts #malayalamfacts #nature",
+    },
+    "kerala": {
+        "title":  "നമ്മുടെ കേരളത്തെ കുറിച്ച് നിങ്ങൾ അറിയാത്ത {n} കാര്യങ്ങൾ 🌴 | Malayalam",
+        # "{n} things you didn't know about our Kerala. Watch till the end!"
+        "intro":  ["നമ്മുടെ കേരളത്തെ കുറിച്ച് നിങ്ങൾ അറിയാത്ത {n_ml} കാര്യങ്ങൾ.",
+                   "അവസാനം വരെ കാണൂ!"],
+        "thumb":  "നമ്മുടെ കേരളം",                                     # Our Kerala
+        "groups": [("കേരളം", "കേരളം", lambda t: True,
+                    ["kerala backwaters", "kerala landscape", "coconut trees", "kerala village",
+                     "tea plantation"], None)],
+        "category": "27",
+        "hashtags": "#malayalam #kerala #keralafacts #malayalamfacts #godsowncountry",
+    },
+}
 
 
-def pick_facts():
-    """30 cat facts and 30 dog facts, in file order."""
-    pets = [f for f in ML_FACTS if f["topic"] == "pets"]
-    cats = [f for f in pets if "പൂച്ച" in f["text"] and "നായ" not in f["text"]]
-    dogs = [f for f in pets if "നായ" in f["text"] and "പൂച്ച" not in f["text"]]
-    if len(cats) < N_EACH or len(dogs) < N_EACH:
-        sys.exit(f"❌ Need {N_EACH} cat and {N_EACH} dog facts (have {len(cats)} / {len(dogs)})")
-    return cats[:N_EACH], dogs[:N_EACH]
+def load_history():
+    try:
+        with open(HISTORY, encoding="utf-8") as fh:
+            return json.load(fh)
+    except FileNotFoundError:
+        return []
+
+
+def pick_facts(topic, history):
+    """Per group, the facts no earlier long video used (file order), as many as
+    fit in LONG_MAX split evenly over the groups — or None if under LONG_MIN."""
+    cfg   = LONG_TOPICS[topic]
+    done  = {i for v in history for i in v["fact_ids"]}
+    facts = [f for f in ML_FACTS if f["topic"] == topic and f["id"] not in done]
+    pools = [[f for f in facts if keep(f["text"])] for _, _, keep, _, _ in cfg["groups"]]
+    each  = min([LONG_MAX // len(pools)] + [len(p) for p in pools])
+    if each * len(pools) < LONG_MIN:
+        return None
+    return [p[:each] for p in pools]
+
+
+def choose_topic(history, forced=None):
+    """The forced topic, else the one whose last long video is oldest
+    (never used first) among topics with enough unused facts."""
+    last = {}
+    for v in history:
+        last[v["topic"]] = max(last.get(v["topic"], ""), v["date"])
+    for topic in ([forced] if forced else sorted(LONG_TOPICS, key=lambda t: last.get(t, ""))):
+        groups = pick_facts(topic, history)
+        if groups:
+            return topic, groups
+        print(f"⏭  {topic}: fewer than {LONG_MIN} facts unused by earlier long videos")
+    return None, None
 
 
 # ─────────────────────────────────────────────
@@ -169,9 +247,9 @@ def fmt_time(s):
 
 
 # ─────────────────────────────────────────────
-# Thumbnail: a cat frame and a dog frame side by side + big title
+# Thumbnail: two frames side by side + big title
 # ─────────────────────────────────────────────
-def make_thumbnail(cat_clip, dog_clip):
+def make_thumbnail(left_clip, right_clip, total_n, subtitle):
     def frame(path):
         c = VideoFileClip(path)
         img = Image.fromarray(c.get_frame(min(2.0, c.duration / 2)))
@@ -180,14 +258,15 @@ def make_thumbnail(cat_clip, dog_clip):
         x, y = (img.width - W // 2) // 2, (img.height - H) // 2
         return img.crop((x, y, x + W // 2, y + H))
     thumb = Image.new("RGB", (W, H))
-    thumb.paste(frame(cat_clip), (0, 0))
-    thumb.paste(frame(dog_clip), (W // 2, 0))
+    thumb.paste(frame(left_clip), (0, 0))
+    thumb.paste(frame(right_clip), (W // 2, 0))
     draw = ImageDraw.Draw(thumb, "RGBA")
     draw.rectangle([0, H * 0.58, W, H], fill=(0, 0, 0, 150))
     big   = ImageFont.truetype(yb.MALAYALAM_FONT, 150)
     small = ImageFont.truetype(yb.MALAYALAM_FONT, 64)
-    for text, font, y, color in [("60 രഹസ്യങ്ങൾ", big, H * 0.60, (255, 221, 0)),
-                                  ("പൂച്ചയും നായയും", small, H * 0.86, (255, 255, 255))]:
+    # "<N> secrets" / topic
+    for text, font, y, color in [(f"{total_n} രഹസ്യങ്ങൾ", big, H * 0.60, (255, 221, 0)),
+                                  (subtitle, small, H * 0.86, (255, 255, 255))]:
         w = draw.textlength(text, font=font)
         draw.text(((W - w) / 2, y), text, font=font, fill=color,
                   stroke_width=6, stroke_fill=(0, 0, 0))
@@ -196,7 +275,7 @@ def make_thumbnail(cat_clip, dog_clip):
     return path
 
 
-def upload(video_path, thumb_path, description):
+def upload(video_path, thumb_path, title, description, category):
     from google.oauth2.credentials import Credentials
     from googleapiclient.discovery import build
     from googleapiclient.http import MediaFileUpload
@@ -210,10 +289,10 @@ def upload(video_path, thumb_path, description):
     creds.refresh(google.auth.transport.requests.Request())
     youtube = build("youtube", "v3", credentials=creds)
     body = {
-        "snippet": {"title": TITLE, "description": description,
-                    "tags": ["malayalam", "cat facts", "dog facts", "cats and dogs",
-                             "pets malayalam", "പൂച്ച", "നായ", "malayalam facts"],
-                    "categoryId": "15",            # Pets & Animals
+        "snippet": {"title": title, "description": description,
+                    "tags": ["malayalam", "malayalam facts", "did you know", "facts"]
+                            + [h.lstrip("#") for h in description.split() if h.startswith("#")],
+                    "categoryId": category,
                     "defaultLanguage": "ml", "defaultAudioLanguage": "ml"},
         "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False},
     }
@@ -231,47 +310,76 @@ def upload(video_path, thumb_path, description):
     return vid
 
 
+def record(topic, video_id, fact_ids):
+    """Append this video to long_videos.json and push it (so next week's run
+    knows which facts are used). Safe outside a git checkout."""
+    history = load_history()
+    history.append({"date": datetime.date.today().isoformat(), "topic": topic,
+                    "video_id": video_id, "fact_ids": fact_ids})
+    with open(HISTORY, "w", encoding="utf-8") as fh:
+        json.dump(history, fh, ensure_ascii=False, indent=1)
+    run = lambda *cmd: subprocess.run(list(cmd), capture_output=True, text=True,
+                                      cwd=os.path.dirname(HISTORY))
+    run("git", "config", "user.name", "github-actions[bot]")
+    run("git", "config", "user.email", "github-actions[bot]@users.noreply.github.com")
+    run("git", "add", os.path.basename(HISTORY))
+    run("git", "commit", "-m", f"chore: record long video {video_id} ({topic}) [skip ci]")
+    run("git", "pull", "--rebase")
+    push = run("git", "push")
+    print("📝 long_videos.json pushed" if push.returncode == 0
+          else f"⚠️  Could not push long_videos.json: {push.stderr.strip()}")
+
+
 def main():
+    forced = sys.argv[sys.argv.index("--topic") + 1] if "--topic" in sys.argv else None
+    topic, groups = choose_topic(load_history(), forced)
+    if not topic:
+        print("⏸  No topic has enough new facts for a long video this week — add facts to facts_ml.py.")
+        return
+    cfg     = LONG_TOPICS[topic]
+    total_n = sum(len(g) for g in groups)
+    print(f"🎞  Long video: {topic}, {total_n} facts")
+
     os.makedirs(OUT_DIR, exist_ok=True)
-    cats, dogs = pick_facts()
     gender = random.choice(["male", "female"])
     voice  = yb._pick_voice(gender, LANG)
     music  = sum((AudioSegment.from_file(m) for m in ("music1.mp3", "music2.mp3", "music3.mp3")),
                  AudioSegment.empty()).apply_gain(-20)
     used, sections, chapters, t, pos = set(), [], [], 0.0, 0
-    thumb_clips = {}                       # first cat clip / first dog clip, for the thumbnail
+    thumb_clips = []                       # first clip of each group, for the thumbnail
 
-    def add(segments, label, keywords, chapter=None, kind=None):
+    def add(segments, label, keywords, chapter=None, first_of_group=False):
         nonlocal t, pos
         if chapter:
             chapters.append((t, chapter))
         path, dur, pos, clip = render_section(len(sections), segments, label, keywords,
                                               used, voice, music, pos)
-        if kind:
-            thumb_clips.setdefault(kind, clip)
+        if first_of_group:
+            thumb_clips.append(clip)
         sections.append(path)
         t += dur
 
-    add(INTRO, "പൂച്ചയും നായയും | 60 കാര്യങ്ങൾ", ["cats and dogs"] + CAT_KW + DOG_KW,
-        chapter="തുടക്കം")                                          # Start
+    all_kw = [kw for g in cfg["groups"] for kw in g[3]]
+    add([line.format(n_ml=ml_number(total_n)) for line in cfg["intro"]],
+        f"{cfg['thumb']} | {total_n} കാര്യങ്ങൾ", all_kw, chapter="തുടക്കം")      # Start
     split = yb.split_into_segments
-    total_n, half = 2 * N_EACH, N_EACH // 2
-    # Chapters: cats 1–15, cats 16–30, dogs 31–45, dogs 46–60
-    starts = {1: ("പൂച്ചകൾ", N_EACH // 2), half + 1: ("പൂച്ചകൾ", N_EACH),
-              N_EACH + 1: ("നായ്ക്കൾ", N_EACH + half), N_EACH + half + 1: ("നായ്ക്കൾ", total_n)}
-    for n, f in enumerate(cats + dogs, 1):
-        chapter = f"{starts[n][0]}: {n} – {starts[n][1]}" if n in starts else None
-        if n == N_EACH + 1:
-            add(DOGS_START, "നായ്ക്കൾ", DOG_KW, chapter=chapter)
+    n = 0
+    for (label, chapter_name, _, keywords, opener), facts in zip(cfg["groups"], groups):
+        half = (len(facts) + 1) // 2
+        if opener:
+            add(opener, chapter_name, keywords)
+        for i, f in enumerate(facts):
+            n += 1
             chapter = None
-        segs = [f"{ml_number(n)}."] + split(f["text"], uppercase=False)
-        if n == min(20, total_n):                      # like + subscribe, once, mid-video
-            segs += yb.subscribe_ask(LANG, "spoken")
-        is_cat = n <= N_EACH
-        add(segs, f"{'പൂച്ച' if is_cat else 'നായ'} | {n} / {total_n}",
-            [f["footage"]] + (CAT_KW if is_cat else DOG_KW), chapter=chapter,
-            kind="cat" if is_cat else "dog")
-    add(OUTRO, "നന്ദി!", ["cats and dogs", "cute puppy", "cute cat"], chapter="അവസാനം")  # End
+            if i in (0, half):                                   # a chapter per half group
+                end = n + (half if i == 0 else len(facts) - half) - 1
+                chapter = f"{chapter_name}: {n} – {end}"
+            segs = [f"{ml_number(n)}."] + split(f["text"], uppercase=False)
+            if n == min(20, total_n):                  # like + subscribe, once, mid-video
+                segs += yb.subscribe_ask(LANG, "spoken")
+            add(segs, f"{label} | {n} / {total_n}", [f["footage"]] + keywords,
+                chapter=chapter, first_of_group=(i == 0))
+    add(OUTRO, "നന്ദി!", all_kw[:3], chapter="അവസാനം")                        # End
 
     concat = f"{OUT_DIR}/concat.txt"
     with open(concat, "w") as fh:
@@ -282,16 +390,19 @@ def main():
                    capture_output=True)
     print(f"✅ Video: {out}  ({fmt_time(t)})")
 
-    thumb = make_thumbnail(thumb_clips["cat"], thumb_clips["dog"])
+    if len(thumb_clips) < 2:                       # one group: its first and middle clips
+        thumb_clips.append(list(_file_cache.values())[len(_file_cache) // 2])
+    thumb = make_thumbnail(thumb_clips[0], thumb_clips[1], total_n, cfg["thumb"])
 
     chapter_lines = "\n".join(f"{fmt_time(s)} {name}" for s, name in chapters)
+    title = cfg["title"].format(n=total_n)
     description = (f"{yb.subscribe_ask(LANG, 'description')}\n\n"
-                   "പൂച്ചകളെയും നായ്ക്കളെയും കുറിച്ച് നിങ്ങൾ അറിയാത്ത 60 രസകരമായ കാര്യങ്ങൾ!\n\n"
-                   f"{chapter_lines}\n\n"
-                   "#malayalam #cats #dogs #pets #catfacts #dogfacts #malayalamfacts")
-    print(description)
+                   f"{cfg['intro'][0].format(n_ml=total_n)}\n\n"
+                   f"{chapter_lines}\n\n{cfg['hashtags']}")
+    print(title); print(description)
     if "--no-upload" not in sys.argv:
-        upload(out, thumb, description)
+        vid = upload(out, thumb, title, description, cfg["category"])
+        record(topic, vid, [f["id"] for g in groups for f in g])
 
 
 if __name__ == "__main__":
