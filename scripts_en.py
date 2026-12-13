@@ -356,8 +356,8 @@ DEFAULT_QUOTES = [
         "fact2": "Digestion takes weeks, and even bones dissolve. But snakes can't break down keratin, so your hair and nails would pass straight through, along with your clothes.",
         "topic": "animals",
         "footage": "python snake|jungle|snake",
-        "status": "pending",
-        "posted_at": None,
+        "status": "posted",
+        "posted_at": "2026-12-13T11:05:44",
     },
     {
         "id": 31,
