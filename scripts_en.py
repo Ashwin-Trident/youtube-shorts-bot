@@ -367,8 +367,8 @@ DEFAULT_QUOTES = [
         "fact2": "Entomologist Justin Schmidt went further. He let dozens of insect species sting him and ranked the pain. The bullet ant came top. He compared its sting to walking on burning charcoal with a nail in your heel, and the pain can last a full day.",
         "topic": "animals",
         "footage": "ants|ant colony|rainforest",
-        "status": "pending",
-        "posted_at": None,
+        "status": "posted",
+        "posted_at": "2026-12-16T09:10:51",
     },
     {
         "id": 32,
