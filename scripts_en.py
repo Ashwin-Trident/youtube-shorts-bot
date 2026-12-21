@@ -378,8 +378,8 @@ DEFAULT_QUOTES = [
         "fact2": "Bats aren't blind either. Every bat species can see, and some fruit bats see well in dim light. Many bats also use echolocation, reading echoes so precisely they can sense objects as thin as a human hair in total darkness.",
         "topic": "animals",
         "footage": "flamingo|bats flying|bat cave",
-        "status": "pending",
-        "posted_at": None,
+        "status": "posted",
+        "posted_at": "2026-12-21T06:00:20",
     },
     {
         "id": 33,
