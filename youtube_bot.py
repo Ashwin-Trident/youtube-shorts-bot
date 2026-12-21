@@ -17,7 +17,12 @@ from moviepy.editor import (
     concatenate_videoclips,
 )
 from PIL import Image, ImageDraw, ImageFont
-from TTS.api import TTS
+try:
+    # Optional offline fallback voice (English only). Not installed by the
+    # workflows: newer PyTorch releases broke it, and edge-tts does all voicing.
+    from TTS.api import TTS
+except Exception:
+    TTS = None
 from pydub import AudioSegment
 
 from subscribers import ml_number, subscriber_goal
@@ -1070,7 +1075,7 @@ def _synth_one(text, path, voice, coqui_cfg):
         return dur
     except Exception as e:
         print(f"   ⚠️  edge-tts failed: {e}")
-        if coqui_cfg is None:
+        if coqui_cfg is None or TTS is None:
             raise RuntimeError(f"edge-tts failed and there is no offline fallback for this language: {e}")
     try:
         tts = TTS(model_name=coqui_cfg["model"], progress_bar=False, gpu=False)
