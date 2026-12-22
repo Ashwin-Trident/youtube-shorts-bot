@@ -389,8 +389,8 @@ DEFAULT_QUOTES = [
         "fact2": "Insects can live surprisingly long too. Golden jewel beetle larvae can live inside wood for decades. One adult crawled out of a piece of furniture after around 50 years.",
         "topic": "animals",
         "footage": "bumblebee|mountains|beetle",
-        "status": "pending",
-        "posted_at": None,
+        "status": "posted",
+        "posted_at": "2026-12-22T15:31:01",
     },
     {
         "id": 34,
