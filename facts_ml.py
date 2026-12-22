@@ -822,8 +822,8 @@ DEFAULT_QUOTES = [
         "text": "ചെമ്മീനിന്റെ ഹൃദയം അതിന്റെ തലയിലാണ്.",
         "topic": "animals",
         "footage": "shrimp underwater",
-        "status": "pending",
-        "posted_at": None,
+        "status": "posted",
+        "posted_at": "2026-12-22T05:01:02",
     },
     {
         "id": 101,
@@ -2214,8 +2214,8 @@ DEFAULT_QUOTES = [
         "text": "ആനക്കുട്ടികൾ ആശ്വാസത്തിനായി തുമ്പിക്കൈ ഈമ്പും, കുഞ്ഞുങ്ങൾ വിരൽ ഈമ്പുന്നതുപോലെ.",
         "topic": "animals",
         "footage": "baby elephant",
-        "status": "pending",
-        "posted_at": None,
+        "status": "posted",
+        "posted_at": "2026-12-22T05:01:02",
     },
     {
         "id": 275,
