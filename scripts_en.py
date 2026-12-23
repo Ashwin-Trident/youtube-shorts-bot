@@ -400,8 +400,8 @@ DEFAULT_QUOTES = [
         "fact2": "Some animals act like plants. One green sea slug steals chloroplasts from the algae it eats and keeps them working inside its body. The slug uses sunlight to help power itself, turning an animal partly solar-powered.",
         "topic": "animals",
         "footage": "butterfly|sea slug|rainforest",
-        "status": "pending",
-        "posted_at": None,
+        "status": "posted",
+        "posted_at": "2026-12-23T21:03:10",
     },
     {
         "id": 35,
