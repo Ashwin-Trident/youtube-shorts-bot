@@ -88,6 +88,7 @@ jobs:
           CLIENT_SECRET:  ${{ secrets.CLIENT_SECRET }}
           REFRESH_TOKEN:  ${{ secrets.REFRESH_TOKEN }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           BOT_LANGUAGE:   ${{ inputs.language || 'auto' }}
           BOT_QUOTE_ID:   ${{ inputs.quote_id || '' }}
         # youtube_bot.py commits + pushes the updated quote file itself, and
