@@ -1806,8 +1806,8 @@ DEFAULT_QUOTES = [
         "text": "ഇഞ്ചി ഒരു വേരല്ല. മണ്ണിനടിയിൽ വളരുന്ന ഒരു തണ്ടാണ്.",
         "topic": "food",
         "footage": "ginger",
-        "status": "pending",
-        "posted_at": None,
+        "status": "posted",
+        "posted_at": "2026-12-25T23:41:15",
     },
     {
         "id": 224,
@@ -2414,8 +2414,8 @@ DEFAULT_QUOTES = [
         "text": "അത്തിപ്പഴം ശരിക്കും ഒരു പഴമല്ല. ഉള്ളിലേക്ക് തിരിഞ്ഞ് വളരുന്ന ചെറിയ പൂക്കളുടെ ഒരു കൂട്ടമാണ്. ചെറിയ കടന്നലുകളാണ് അതിൽ പരാഗണം നടത്തുന്നത്.",
         "topic": "food",
         "footage": "figs",
-        "status": "pending",
-        "posted_at": None,
+        "status": "posted",
+        "posted_at": "2026-12-25T23:41:15",
     },
     {
         "id": 300,
