@@ -411,8 +411,8 @@ DEFAULT_QUOTES = [
         "fact2": "Laughter is ancient too. Tickled young apes make panting laughs with the same pattern as ours. That means laughter probably existed in our shared ancestors millions of years ago, long before anyone spoke a word.",
         "topic": "animals",
         "footage": "giraffe|chimpanzee|savanna",
-        "status": "pending",
-        "posted_at": None,
+        "status": "posted",
+        "posted_at": "2026-12-25T04:15:16",
     },
     {
         "id": 36,
