@@ -422,8 +422,8 @@ DEFAULT_QUOTES = [
         "fact2": "Beavers don't live in their dams either. The dam makes a deep pond, and they live in a separate lodge inside it. The lodge's entrance is underwater, which keeps predators out. Their winter food store of branches stays fresh in the cold water.",
         "topic": "animals",
         "footage": "beaver|snow forest|lemur",
-        "status": "pending",
-        "posted_at": None,
+        "status": "posted",
+        "posted_at": "2026-12-26T04:02:07",
     },
     {
         "id": 37,
