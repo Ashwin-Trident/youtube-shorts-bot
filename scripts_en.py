@@ -433,8 +433,8 @@ DEFAULT_QUOTES = [
         "fact2": "Some animals also show traits similar to autism in people, like repetitive behaviour and unusual social habits. Scientists study these traits to understand the human brain better. Animals share more of our biology than most people realise.",
         "topic": "animals",
         "footage": "cat|dog|veterinarian",
-        "status": "pending",
-        "posted_at": None,
+        "status": "posted",
+        "posted_at": "2026-12-27T03:44:55",
     },
     {
         "id": 38,
