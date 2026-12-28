@@ -444,8 +444,8 @@ DEFAULT_QUOTES = [
         "fact2": "Whale wee feeds the ocean. Whales eat in cold waters and migrate to warm ones, carrying nutrients thousands of kilometres. That fertilises tropical seas that are short on nutrients.",
         "topic": "animals",
         "footage": "whale|lizard|ocean",
-        "status": "pending",
-        "posted_at": None,
+        "status": "posted",
+        "posted_at": "2026-12-28T04:03:32",
     },
     {
         "id": 39,
