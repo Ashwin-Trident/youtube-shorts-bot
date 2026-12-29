@@ -455,8 +455,8 @@ DEFAULT_QUOTES = [
         "fact2": "T rex also didn't live long. It reached full size in its late teens and rarely lived past about 30. Giant plant-eaters like Diplodocus may have lived 40 to 70 years. The biggest predator of all lived fast and died young.",
         "topic": "animals",
         "footage": "dinosaur|fossil|museum",
-        "status": "pending",
-        "posted_at": None,
+        "status": "posted",
+        "posted_at": "2026-12-29T19:31:31",
     },
     {
         "id": 40,
