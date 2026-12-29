@@ -60,6 +60,25 @@ def ml_number(n):
     return " ".join(words)
 
 
+_PAGE_PATTERNS = (
+    r'"([\d.,]+)\s*([KM]?) subscribers"',                       # "544 subscribers"
+    r'"subscriberCountText":\{[^}]*?"(?:simpleText|content|label)":"([\d.,]+)\s*([KM]?) subscribers',
+    r'"content":"([\d.,]+)\s*([KM]?) subscribers',                 # new page header
+    r'"label":"([\d.,]+)\s*([KM]?) subscribers',
+    r'>\s*([\d.,]+)\s*([KM]?) subscribers\s*<',                     # mobile page HTML
+)
+
+
+def _count_from_page(html):
+    """Subscriber count from a channel page's HTML, or None."""
+    for pat in _PAGE_PATTERNS:
+        m = re.search(pat, html)
+        if m:
+            return int(float(m.group(1).replace(",", "")) *
+                       {"": 1, "K": 1000, "M": 1000000}[m.group(2)])
+    return None
+
+
 _subscriber_count = "unset"
 
 
@@ -86,10 +105,14 @@ def get_subscriber_count():
     if os.environ.get("YOUTUBE_API_KEY"):
         attempts.append(("API key", lambda: requests.get(api, timeout=15, params={
             "part": "statistics", "id": CHANNEL_ID, "key": os.environ["YOUTUBE_API_KEY"]})))
-    attempts.append(("channel page", lambda: requests.get(
-        f"https://www.youtube.com/channel/{CHANNEL_ID}", timeout=15,
-        headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "en-US,en"},
-        cookies={"CONSENT": "YES+1"})))
+    for url in (f"https://www.youtube.com/channel/{CHANNEL_ID}?hl=en&gl=US",
+                f"https://www.youtube.com/channel/{CHANNEL_ID}/about?hl=en&gl=US",
+                f"https://m.youtube.com/channel/{CHANNEL_ID}?hl=en&gl=US"):
+        attempts.append(("channel page", lambda url=url: requests.get(
+            url, timeout=15, cookies={"CONSENT": "YES+1", "SOCS": "CAI"},
+            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                                   "(KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+                     "Accept-Language": "en-US,en;q=0.9"})))
     for name, call in attempts:
         try:
             r = call()
@@ -97,16 +120,16 @@ def get_subscriber_count():
                 r.raise_for_status()
                 count = int(r.json()["items"][0]["statistics"]["subscriberCount"])
             else:
-                m = re.search(r'"([\d.,]+)\s*([KM]?) subscribers"', r.text)
-                if not m:
-                    raise ValueError("count not found on the page")
-                count = int(float(m.group(1).replace(",", "")) *
-                            {"": 1, "K": 1000, "M": 1000000}[m.group(2)])
+                count = _count_from_page(r.text)
+                if count is None:
+                    title = re.search(r"<title>(.*?)</title>", r.text, re.S)
+                    raise ValueError(f"count not found on the page (HTTP {r.status_code}, "
+                                     f"{r.url[:60]}, title {title.group(1)[:40] if title else '-'!r})")
             print(f"👥 Subscribers: {count} (via {name})")
             _subscriber_count = count
             return count
         except Exception as e:
-            print(f"⚠️  Subscriber count via {name} failed: {str(e)[:120]}")
+            print(f"⚠️  Subscriber count via {name} failed: {str(e)[:200]}")
     return None
 
 
