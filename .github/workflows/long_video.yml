@@ -1,12 +1,13 @@
-name: Weekly long video (Malayalam)
+name: Long video (Malayalam, manual)
 
 # One ~5–8 minute 16:9 compilation a week, topics rotating (cats & dogs, food,
 # animals, Kerala) — see long_video.py. Uses ~1,650 of the 10,000 daily YouTube
 # API units, so that day's last Short may hit the quota and post in the next
 # slot instead.
+# Weekly schedule paused Dec 29: three long videos got 34-252 views while
+# Shorts kept growing. Run it by hand from the Actions tab if needed, or put
+# back   schedule: - cron: '23 13 * * 0'   (Sundays 13:23 UTC) to restart.
 on:
-  schedule:
-    - cron: '23 13 * * 0'     # Sundays 13:23 UTC (6:53 pm in Kerala)
   workflow_dispatch:
     inputs:
       topic:

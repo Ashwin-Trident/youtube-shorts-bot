@@ -319,7 +319,7 @@ ML_NUMBERS = {1: "ഒന്ന്", 2: "രണ്ട്", 3: "മൂന്ന്
 # How often each fact topic comes up. Cats and dogs, cute animals and food
 # get the most views and likes on the channel, so they come up most; Kerala
 # next; everything else rarely. (Never the same topic twice in a row.)
-TOPIC_WEIGHT = {"pets": 4, "food": 4, "animals": 2.5, "kerala": 1.5, "mind": 0.5,
+TOPIC_WEIGHT = {"pets": 12, "food": 4, "animals": 2.5, "kerala": 1.5, "mind": 0.5,
                 "body": 0.4, "history": 0.3, "earth": 0.1, "space": 0.1, "aliens": 0.1}
 TOPIC_WINDOW = 20   # recent Shorts the weights are balanced over
 
@@ -524,9 +524,9 @@ def is_paused(lang):
     return bool(until) and datetime.datetime.utcnow().date().isoformat() < until
 
 
-# Posts in a row for each language. 1:1 for now: English led in Oct 17-21,
-# Malayalam led in Oct 24-26, so both get an equal share until more data.
-LANGUAGE_SHARE = {"en": 1, "ml": 1}
+# Posts in a row for each language: 2 Malayalam, then 1 English. Malayalam
+# cats & dogs had the best median views and subscribers in December.
+LANGUAGE_SHARE = {"en": 1, "ml": 2}
 
 
 def pick_language():
