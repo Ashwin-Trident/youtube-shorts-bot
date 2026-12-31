@@ -466,8 +466,8 @@ DEFAULT_QUOTES = [
         "fact2": "But the sharpest teeth ever didn't belong to a dinosaur. They belonged to conodonts, tiny eel-like animals from 500 to 200 million years ago. Their tooth tips were 2 micrometres wide, about a twentieth of a human hair.",
         "topic": "animals",
         "footage": "fossil|dinosaur|microscope",
-        "status": "pending",
-        "posted_at": None,
+        "status": "posted",
+        "posted_at": "2026-12-31T19:20:55",
     },
     {
         "id": 41,
